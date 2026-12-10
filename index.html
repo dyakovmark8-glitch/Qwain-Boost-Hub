@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Qwain Optimizer | Буст FPS для игр</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Montserrat', sans-serif;
+        }
+
+        body {
+            background-color: #0a0a0a;
+            color: #ffffff;
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        :root {
+            --orange: #ff6600;
+            --dark-orange: #cc5200;
+            --gray: #1a1a1a;
+            --light-gray: #a0a0a0;
+            --green: #00cc66;
+        }
+
+        /* Хедер */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 5%;
+            background-color: rgba(10, 10, 10, 0.95);
+            position: fixed;
+            width: 100%;
+            top: 0;
+            z-index: 100;
+            border-bottom: 1px solid #222;
+            backdrop-filter: blur(10px);
+        }
+
+        .logo-container { display: flex; align-items: center; gap: 15px; }
+        .logo-svg { width: 45px; height: 45px; }
+        .logo-text { font-size: 22px; font-weight: 900; letter-spacing: 1px; }
+        .logo-text span { color: var(--orange); }
+
+        .profile-btn {
+            background: transparent; border: 2px solid var(--orange); color: var(--orange);
+            padding: 8px 20px; border-radius: 20px; text-decoration: none; font-weight: 700;
+            transition: all 0.3s;
+        }
+        .profile-btn:hover { background: var(--orange); color: #000; }
+
+        /* Главный экран */
+        .hero {
+            min-height: 100vh;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            text-align: center; background: radial-gradient(circle at center, #1a1000 0%, #0a0a0a 70%);
+            padding: 120px 20px 60px;
+        }
+
+        .hero h1 {
+            font-size: 64px; font-weight: 900; margin-bottom: 25px;
+            text-transform: uppercase; line-height: 1.1;
+        }
+        .hero h1 span { color: var(--orange); text-shadow: 0 0 30px rgba(255, 102, 0, 0.6); }
+        .hero p { font-size: 18px; color: var(--light-gray); max-width: 700px; margin-bottom: 40px; }
+
+        .btn-buy {
+            background-color: var(--orange); color: #000; padding: 20px 60px;
+            font-size: 22px; font-weight: 900; text-decoration: none; border-radius: 50px;
+            transition: all 0.3s ease; box-shadow: 0 0 30px rgba(255, 102, 0, 0.3);
+            text-transform: uppercase; display: inline-block; border: none; cursor: pointer;
+        }
+        .btn-buy:hover {
+            background-color: #fff; transform: translateY(-5px);
+            box-shadow: 0 10px 40px rgba(255, 102, 0, 0.8);
+        }
+
+        /* ===== МОДАЛЬНОЕ ОКНО С АНИМАЦИЕЙ ===== */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85); z-index: 200;
+            display: flex; justify-content: center; align-items: center;
+            backdrop-filter: blur(8px);
+            
+            /* Скрыто по умолчанию */
+            opacity: 0; visibility: hidden;
+            transition: opacity 0.4s ease, visibility 0.4s ease;
+        }
+        
+        /* Класс для открытия */
+        .modal-overlay.active {
+            opacity: 1; visibility: visible;
+        }
+
+        .modal-content {
+            background: var(--gray);
+            padding: 50px;
+            border-radius: 30px;
+            border: 2px solid var(--orange);
+            text-align: center;
+            max-width: 600px;
+            width: 90%;
+            position: relative;
+            box-shadow: 0 0 60px rgba(255, 102, 0, 0.2);
+            
+            /* Начальное состояние (сжато и опущено) */
+            transform: scale(0.8) translateY(40px);
+            opacity: 0;
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.4s ease;
+        }
+
+        /* Конечное состояние (при открытии) */
+        .modal-overlay.active .modal-content {
+            transform: scale(1) translateY(0);
+            opacity: 1;
+        }
+
+        .modal-close {
+            position: absolute; top: 15px; right: 25px; font-size: 35px;
+            color: var(--light-gray); cursor: pointer; transition: 0.3s;
+        }
+        .modal-close:hover { color: var(--orange); transform: rotate(90deg); }
+
+        .modal-content h3 { font-size: 28px; margin-bottom: 30px; }
+
+        .game-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+        }
+
+        .game-btn {
+            display: block; background: #111; color: #fff; text-decoration: none;
+            padding: 20px; border-radius: 15px; border: 1px solid #333;
+            transition: all 0.4s ease; font-weight: 700; font-size: 18px;
+            
+            /* Начальное состояние для каскадной анимации */
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        /* Каскадное появление кнопок при открытии */
+        .modal-overlay.active .game-btn {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        /* Задержки для каждой кнопки */
+        .modal-overlay.active .game-btn:nth-child(1) { transition-delay: 0.1s; }
+        .modal-overlay.active .game-btn:nth-child(2) { transition-delay: 0.2s; }
+        .modal-overlay.active .game-btn:nth-child(3) { transition-delay: 0.3s; }
+        .modal-overlay.active .game-btn:nth-child(4) { transition-delay: 0.4s; }
+
+        .game-btn:hover {
+            background: var(--orange); color: #000; border-color: var(--orange);
+            transform: scale(1.05) translateY(-2px);
+            box-shadow: 0 10px 20px rgba(255, 102, 0, 0.3);
+        }
+
+        /* Общие стили для секций */
+        section { padding: 100px 5%; max-width: 1400px; margin: 0 auto; }
+        h2 { font-size: 42px; font-weight: 900; text-align: center; margin-bottom: 20px; }
+        h2 span { color: var(--orange); }
+        .subtitle { text-align: center; color: var(--light-gray); font-size: 18px; max-width: 800px; margin: 0 auto 60px; }
+
+        /* Сетка карточек */
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 30px; }
+        .card { background-color: var(--gray); padding: 40px; border-radius: 20px; border: 1px solid #2a2a2a; transition: all 0.3s ease; }
+        .card:hover { transform: translateY(-5px); border-color: var(--orange); box-shadow: 0 10px 30px rgba(255, 102, 0, 0.1); }
+        .card h3 { font-size: 22px; margin-bottom: 15px; color: var(--orange); display: flex; align-items: center; gap: 10px; }
+        .card p { color: var(--light-gray); font-size: 15px; }
+
+        /* Блок безопасности */
+        .safety-section { background-color: #0f0f0f; border-top: 1px solid #222; border-bottom: 1px solid #222; }
+        .safety-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 30px; }
+        .safety-item { text-align: center; padding: 30px; background: var(--gray); border-radius: 20px; border: 1px solid #2a2a2a; }
+        .safety-icon { font-size: 48px; margin-bottom: 20px; color: var(--green); }
+        .safety-item h3 { font-size: 20px; margin-bottom: 15px; color: #fff; }
+        .safety-item p { font-size: 14px; color: var(--light-gray); }
+
+        /* Почему я (Блок доверия) */
+        .why-me { display: flex; align-items: center; gap: 50px; background: linear-gradient(135deg, #1a1000 0%, #0a0a0a 100%); padding: 60px; border-radius: 30px; border: 1px solid #332200; }
+        .why-me-text { flex: 1; }
+        .why-me-text h3 { font-size: 32px; margin-bottom: 20px; color: var(--orange); }
+        .why-me-text p { color: var(--light-gray); margin-bottom: 15px; font-size: 16px; }
+        .why-me-img { flex: 1; text-align: center; }
+
+        /* Подвал */
+        footer { text-align: center; padding: 40px; background-color: #000; border-top: 1px solid #222; color: var(--light-gray); font-size: 14px; }
+        footer a { color: var(--orange); text-decoration: none; font-weight: bold; }
+
+        /* Анимации */
+        .fade-in { opacity: 0; transform: translateY(30px); transition: opacity 0.8s ease, transform 0.8s ease; }
+        .fade-in.visible { opacity: 1; transform: translateY(0); }
+
+        /* Адаптив */
+        @media (max-width: 768px) {
+            .hero h1 { font-size: 42px; }
+            .why-me { flex-direction: column; padding: 30px; }
+            header { padding: 15px 20px; }
+            .logo-text { font-size: 18px; }
+            .game-grid { grid-template-columns: 1fr; }
+            .modal-content { padding: 30px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ХЕДЕР -->
+    <header>
+        <div class="logo-container">
+            <svg class="logo-svg" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="40" fill="none" stroke="#ff6600" stroke-width="8"/>
+                <circle cx="50" cy="50" r="20" fill="#ff6600"/>
+                <line x1="65" y1="65" x2="90" y2="90" stroke="#ff6600" stroke-width="8" stroke-linecap="round"/>
+            </svg>
+            <div class="logo-text">QWAIN<span> OPTIMIZER</span></div>
+        </div>
+        <a href="https://funpay.com/users/13057154/" target="_blank" class="profile-btn">Мой профиль FunPay</a>
+    </header>
+
+    <!-- ГЛАВНЫЙ ЭКРАН -->
+    <section class="hero">
+        <h1>БУСТ FPS<br><span>БЕЗ РИСКА</span></h1>
+        <p>Qwain Optimizer — это программа, которая убирает тормоза Windows, отключает фоновые службы и настраивает систему под игры. Без сложных инструкций и опасных скриптов.</p>
+        <button class="btn-buy" onclick="openModal()">КУПИТЬ ЗА 150 ₽</button>
+    </section>
+
+    <!-- МОДАЛЬНОЕ ОКНО ВЫБОРА ИГРЫ -->
+    <div class="modal-overlay" id="buyModal">
+        <div class="modal-content">
+            <span class="modal-close" onclick="closeModal()">&times;</span>
+            <h3>Выберите игру для покупки:</h3>
+            <div class="game-grid">
+                <a href="https://funpay.com/lots/offer?id=84723402" target="_blank" class="game-btn">🎯 CS2</a>
+                <a href="https://funpay.com/lots/offer?id=84723314" target="_blank" class="game-btn">🔫 CS:GO</a>
+                <a href="https://funpay.com/lots/offer?id=84723443" target="_blank" class="game-btn">🟩 Minecraft</a>
+                <a href="https://funpay.com/lots/offer?id=84723201" target="_blank" class="game-btn">⛏ Rust</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ЧТО ДЕЛАЕТ ПРОГРАММА -->
+    <section>
+        <h2 class="fade-in">ЧТО ДЕЛАЕТ <span>QWAIN</span></h2>
+        <p class="subtitle fade-in">Программа не просто «чистит мусор». Она меняет настройки Windows так, чтобы ресурсы шли на игру, а не на фоновые процессы.</p>
+        
+        <div class="grid">
+            <div class="card fade-in">
+                <h3>🚀 Отключает лишнее</h3>
+                <p>Game Bar, DVR-запись, телеметрия, фоновые приложения Магазина, Bing-поиск и Copilot. Всё это жрёт оперативную память и процессор, пока ты играешь.</p>
+            </div>
+            <div class="card fade-in">
+                <h3>🎮 Настройки для 4 игр</h3>
+                <p>Готовые параметры запуска для <b>CS2</b> (максимальный FPS, отключение оверлеев), <b>CS:GO</b> (стабильность и низкий пинг), <b>Rust</b> (оптимизация под слабые ПК и меньше фризов) и <b>Minecraft</b>. Просто копируешь и вставляешь в Steam или лаунчер.</p>
+            </div>
+            <div class="card fade-in">
+                <h3>⛏ Моды для Minecraft</h3>
+                <p>Встроенная установка модов <b>Sodium</b> и <b>Lithium</b> в один клик. Программа сама находит нужную версию для твоего Minecraft и качает её с официального API.</p>
+            </div>
+            <div class="card fade-in">
+                <h3>🧹 Чистит систему</h3>
+                <p>Удаляет временные файлы, кэш обновлений и мусор из папок Windows. Освобождает место на SSD и ускоряет запуск программ.</p>
+            </div>
+            <div class="card fade-in">
+                <h3>📊 Показывает состояние ПК</h3>
+                <p>В реальном времени показывает нагрузку на CPU, GPU, температуру и использование оперативной памяти. Ты видишь, что реально происходит с системой.</p>
+            </div>
+            <div class="card fade-in">
+                <h3>🖥 Работает на любом ПК</h3>
+                <p>Подходит для Windows 10 и 11. Не требует установки драйверов, Visual Studio или других сложных библиотек. Скачал `.exe` — запустил — играешь.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- БЕЗОПАСНОСТЬ -->
+    <section class="safety-section">
+        <h2 class="fade-in">ПОЧЕМУ ЭТО <span>БЕЗОПАСНО</span>?</h2>
+        <p class="subtitle fade-in">Многие оптимизаторы ломают Windows, отключая важные службы. Qwain Optimizer работает только с безопасными настройками.</p>
+        
+        <div class="safety-grid">
+            <div class="safety-item fade-in">
+                <div class="safety-icon">🛡️</div>
+                <h3>Только безопасные твики</h3>
+                <p>Никаких отключений антивируса (Defender), обновлений Windows или системных файлов. Только фоновые службы, которые не влияют на стабильность.</p>
+            </div>
+            <div class="safety-item fade-in">
+                <div class="safety-icon">🔄</div>
+                <h3>Всё обратимо</h3>
+                <p>Перед применением твиков ты создаёшь точку восстановления. Если что-то пойдёт не так (хотя это маловероятно), система откатится за 2 минуты.</p>
+            </div>
+            <div class="safety-item fade-in">
+                <div class="safety-icon">💻</div>
+                <h3>Открытый код</h3>
+                <p>Программа не скрывает своих действий. Ты видишь, какие именно ключи реестра меняются, и можешь проверить каждую команду.</p>
+            </div>
+            <div class="safety-item fade-in">
+                <div class="safety-icon">🚫</div>
+                <h3>Без вирусов и майнеров</h3>
+                <p>В программе нет скрытых майнеров, троянов или рекламных модулей. Это чистый `.exe`, собранный из Python-кода без обфускации.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ПОЧЕМУ Я (БЛОК ДОВЕРИЯ) -->
+    <section>
+        <div class="why-me fade-in">
+            <div class="why-me-text">
+                <h3>Почему стоит выбрать Qwain?</h3>
+                <p><b>1. Я сам играю и знаю проблему.</b> Я не продаю «волшебную кнопку». Я сделал этот оптимизатор для себя, чтобы играть в CS2 и Rust без просадок FPS. И теперь делюсь им с тобой.</p>
+                <p><b>2. Без подписок и скрытых платежей.</b> Ты платишь 150 рублей один раз и получаешь программу навсегда. Никаких «PRO-версий» за дополнительные деньги.</p>
+                <p><b>3. Обратная связь.</b> Если у тебя что-то не работает — ты можешь написать мне. Я помогу разобраться и, если нужно, выпущу обновление.</p>
+                <p><b>4. Честность.</b> Я не обещаю «+500 FPS». Программа даёт реальный прирост за счёт отключения фоновой нагрузки и очистки системы. На слабых ПК эффект заметнее.</p>
+            </div>
+            <div class="why-me-img">
+                <div style="font-size: 80px; color: var(--orange);">🎮</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ПОДВАЛ -->
+    <footer>
+        <p>© 2026 Qwain Optimizer. Все права защищены.</p>
+        <p style="margin-top: 10px;">Разработчик: <b>Qwain</b> | <a href="https://funpay.com/users/13057154/" target="_blank">Мой профиль FunPay</a></p>
+    </footer>
+
+    <!-- Скрипты -->
+    <script>
+        // Модальное окно
+        function openModal() {
+            document.getElementById('buyModal').classList.add('active');
+        }
+        function closeModal() {
+            document.getElementById('buyModal').classList.remove('active');
+        }
+        
+        // Закрытие по клику вне окна
+        window.onclick = function(event) {
+            const modal = document.getElementById('buyModal');
+            if (event.target == modal) {
+                closeModal();
+            }
+        }
+
+        // Закрытие на клавишу Esc
+        document.addEventListener('keydown', function(event) {
+            if (event.key === "Escape") {
+                closeModal();
+            }
+        });
+
+        // Анимация появления секций
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        });
+
+        document.querySelectorAll('.fade-in').forEach((el) => {
+            observer.observe(el);
+        });
+    </script>
+</body>
+</html>
